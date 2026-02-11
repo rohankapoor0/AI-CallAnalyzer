@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debika Migration Services</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        function uploadAudio(event) {
+            event.preventDefault();
+            
+            const fileInput = document.getElementById("audioFile");
+            const uploadButton = document.getElementById("uploadBtn");
+            const loadingIndicator = document.getElementById("loadingIndicator");
+            const resultsSection = document.getElementById("results");
+            
+            if (!fileInput.files[0]) {
+                showNotification("Please select an audio file first.");
+                return;
+            }
+            
+            // Show loading state
+            uploadButton.disabled = true;
+            uploadButton.classList.add("loading");
+            loadingIndicator.style.display = "flex";
+            resultsSection.classList.add("loading");
+            
+            // Reset results
+            document.getElementById("summary").innerText = "Processing...";
+            document.getElementById("sentiment").innerText = "Processing...";
+            document.getElementById("suggestion").innerText = "Processing...";
+            
+            let formData = new FormData();
+            formData.append("audio_file", fileInput.files[0]);
+    
+            fetch("/process_audio", {
+                method: "POST",
+                body: formData
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error("Network response was not ok");
+                }
+                return response.json();
+            })
+            .then(data => {
+                document.getElementById("summary").innerText = data.summary;
+                document.getElementById("sentiment").innerText = data.sentiment;
+                document.getElementById("suggestion").innerText = data.suggestion;
+                
+                // Show results section with animation
+                resultsSection.classList.remove("loading");
+                resultsSection.classList.add("active");
+                
+                showNotification("Audio processed successfully!");
+            })
+            .catch(error => {
+                console.error("Error:", error);
+                document.getElementById("summary").innerText = "Error: Could not process the file.";
+                document.getElementById("sentiment").innerText = "Error: Could not process the file.";
+                document.getElementById("suggestion").innerText = "Error: Could not process the file.";
+                
+                showNotification("Error: Could not process the file.");
+            })
+            .finally(() => {
+                // Reset UI state
+                uploadButton.disabled = false;
+                uploadButton.classList.remove("loading");
+                loadingIndicator.style.display = "none";
+            });
+        }
+        
+        function showNotification(message) {
+            const notification = document.getElementById("notification");
+            notification.innerText = message;
+            notification.classList.add("show");
+            
+            setTimeout(() => {
+                notification.classList.remove("show");
+            }, 3000);
+        }
+        
+        function updateFileName() {
+            const fileInput = document.getElementById("audioFile");
+            const fileLabel = document.getElementById("fileLabel");
+            
+            if (fileInput.files.length > 0) {
+                fileLabel.innerText = fileInput.files[0].name;
+            } else {
+                fileLabel.innerText = "Choose audio file";
+            }
+        }
+    </script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo-container">
+                <div class="logo">DMS</div>
+                <h1>Debika Migration Services</h1>
+            </div>
+            <p class="tagline">Audio Processing & Analysis Platform</p>
+        </header>
+        
+        <main>
+            <section class="upload-section">
+                <h2>Upload Audio Call</h2>
+                <form onsubmit="uploadAudio(event)" class="upload-form">
+                    <div class="file-input-wrapper">
+                        <input type="file" id="audioFile" name="audio_file" accept="audio/*" required onchange="updateFileName()">
+                        <label for="audioFile" id="fileLabel">Choose audio file</label>
+                    </div>
+                    <button type="submit" id="uploadBtn">
+                        <span>Process Audio</span>
+                        <svg class="upload-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                    </button>
+                </form>
+                
+                <div id="loadingIndicator" class="loading-indicator">
+                    <div class="spinner"></div>
+                    <p>Processing audio file...</p>
+                </div>
+            </section>
+    
+            <section id="results" class="results-section">
+                <h2>Analysis Results</h2>
+                
+                <div class="result-card">
+                    <div class="card-header">
+                        <svg class="card-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="16" y1="13" x2="8" y2="13"></line>
+                            <line x1="16" y1="17" x2="8" y2="17"></line>
+                            <polyline points="10 9 9 9 8 9"></polyline>
+                        </svg>
+                        <h3>Call Summary</h3>
+                    </div>
+                    <p id="summary" class="result-content">Waiting for file upload...</p>
+                </div>
+                
+                <div class="result-card">
+                    <div class="card-header">
+                        <svg class="card-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path>
+                        </svg>
+                        <h3>Applicant Sentiment</h3>
+                    </div>
+                    <p id="sentiment" class="result-content">Waiting for file upload...</p>
+                </div>
+                
+                <div class="result-card">
+                    <div class="card-header">
+                        <svg class="card-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="12" cy="7" r="4"></circle>
+                        </svg>
+                        <h3>Applicant Details</h3>
+                    </div>
+                    <p id="suggestion" class="result-content">Waiting for file upload...</p>
+                </div>
+            </section>
+        </main>
+        
+        <footer>
+            <p>&copy; 2025 Debika Migration Services. All rights reserved.</p>
+        </footer>
+    </div>
+    
+    <div id="notification" class="notification"></div>
+</body>
+</html>
